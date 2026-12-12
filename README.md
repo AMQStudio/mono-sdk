@@ -8,7 +8,7 @@ Shared Waist-2 (`monoagens.body.v1`, protocol `1.0`) Rust SDK for MonoHarness bo
 | `sdk/rust/` | `monoagens-body-sdk` | `0.1.0` |
 | `body-kit/` | `monoagens-body-kit` | `0.1.0` |
 
-Protocol and conformance **authority remain in MonoHarness** (`crates/protocol`, `crates/conformance`). This repository is the versioned distribution staging copy consumed by `Mono-Telegram` and `Mono-WhatsApp` via sibling-relative paths (`../Mono-SDK/...`) carrying `version = "0.1.0"` requirements, so crates.io publication later only removes the `path` component.
+Protocol and conformance **authority remain in MonoHarness** (`crates/protocol`, `crates/conformance`). This repository is the versioned distribution staging copy consumed by `mono-telegram` and `mono-whatsapp` via sibling-relative paths (`../mono-sdk/...`) carrying `version = "0.1.0"` requirements, so crates.io publication later only removes the `path` component.
 
 ## Build / test
 

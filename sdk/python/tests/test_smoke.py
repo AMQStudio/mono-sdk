@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from monoagens_sdk import (
+from monoharness_sdk import (
     BodyAdapter,
     HeartbeatScheduler,
     Waist2Request,

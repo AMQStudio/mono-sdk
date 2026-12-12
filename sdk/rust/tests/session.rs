@@ -1,4 +1,4 @@
-use monoagens_body_sdk::{
+use monoharness_body_sdk::{
     ActionId, ActorId, Audience, BodyId, BodyStatus, CapabilityId, InboundFrame, MetaValue,
     OpaquePayload, OutboundBuilder, Percept, PerceptEmitParams, PlaceId, Receipt, ReceiptOutcome,
     RpcId, TerminationReason, Time, Waist2ErrorCode, Waist2Headers, Waist2Method, Waist2Request,

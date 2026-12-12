@@ -1,17 +1,17 @@
-//! Thin Waist-2 (`monoagens.body.v1`) Rust body SDK shim wrapping `monoagens-protocol`.
+//! Thin Waist-2 (`monoharness.body.v1`) Rust body SDK shim wrapping `monoharness-protocol`.
 
 #![forbid(unsafe_code)]
 
 use std::collections::{BTreeMap, HashMap};
 use std::io::{self, BufRead, Write};
 
-pub use monoagens_protocol::*;
+pub use monoharness_protocol::*;
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-/// Pointer to the canonical OpenRPC 1.4.1 contract in `monoagens-protocol`.
-pub const OPENRPC_SCHEMA_PATH: &str = "crates/protocol/openrpc/monoagens.body.v1.openrpc.json";
+/// Pointer to the canonical OpenRPC 1.4.1 contract in `monoharness-protocol`.
+pub const OPENRPC_SCHEMA_PATH: &str = "crates/protocol/openrpc/monoharness.body.v1.openrpc.json";
 
 /// Computes lowercase hex SHA-256 digest of `bytes`.
 #[must_use]

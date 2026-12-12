@@ -231,7 +231,7 @@ test("BodySession: local empty-audience validation, JSON-RPC error rejection, an
 });
 
 test("BodySession: connectUnix works over Unix domain socket", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "monoagens-ts-uds-"));
+  const dir = mkdtempSync(join(tmpdir(), "monoharness-ts-uds-"));
   const sockPath = join(dir, "body.sock");
   const server = createServer((socket) => {
     const rl = createInterface({ input: socket, crlfDelay: Infinity });

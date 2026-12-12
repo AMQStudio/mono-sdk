@@ -1,11 +1,11 @@
-use monoagens_body_sdk::{
+use monoharness_body_sdk::{
     ActionCancelParams, ActionCancelResult, ActionExecuteParams, ActionExecuteResult, ActionId,
     ApprovalResolveParams, ApprovalResolveResult, BodyDiscoverParams, BodyDiscoverResult,
     BodyHandler, BodyId, BodyRuntime, BodyStatus, HeartbeatScheduler, OpaquePayload, RpcId,
     StateQueryResult, StateQueryStatus, Waist2Error, Waist2ErrorCode, Waist2Headers, Waist2Method,
     Waist2Request, Waist2Response, sha256_hex,
 };
-use monoagens_protocol::{
+use monoharness_protocol::{
     ActorId, Audience, CapabilityDescriptor, CapabilityFlags, CapabilityId, CapabilitySchemaHash,
     PlaceId, ProtocolVersion, Receipt, ReceiptOutcome, TerminationReason, Time,
 };
@@ -115,7 +115,7 @@ fn smoke_round_trip_dedup_journal_blob_and_heartbeat() {
     let q_req = serde_json::to_string(&Waist2Request::new(
         Some(RpcId::Int(2)),
         Waist2Method::StateQuery,
-        monoagens_body_sdk::StateQueryParams {
+        monoharness_body_sdk::StateQueryParams {
             headers: Waist2Headers::new("idem-q-1"),
             action_id: ActionId::new("act-1"),
         },
@@ -136,7 +136,7 @@ fn smoke_round_trip_dedup_journal_blob_and_heartbeat() {
     let bad_blob = serde_json::to_string(&Waist2Request::new(
         Some(RpcId::Int(3)),
         Waist2Method::BlobPut,
-        monoagens_body_sdk::BlobPutParams {
+        monoharness_body_sdk::BlobPutParams {
             headers: Waist2Headers::new("idem-blob-bad"),
             sha256: "0".repeat(64),
             byte_len: 3,

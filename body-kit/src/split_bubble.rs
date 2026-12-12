@@ -6,7 +6,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
-use monoagens_body_sdk::{
+use monoharness_body_sdk::{
     ActionId, CapabilityId, HAct, Receipt, ReceiptOutcome, TerminationReason, Time,
 };
 use serde::{Deserialize, Serialize};

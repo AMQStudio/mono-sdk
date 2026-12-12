@@ -3,7 +3,7 @@ import { createConnection, type Socket } from "node:net";
 import { createInterface, type Interface as ReadlineInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 
-export const OPENRPC_SCHEMA_PATH = "../../crates/protocol/openrpc/monoagens.body.v1.openrpc.json";
+export const OPENRPC_SCHEMA_PATH = "../../../protocol/openrpc/monoharness.body.v1.openrpc.json";
 export const PROTOCOL_VERSION = { major: 1, minor: 0 } as const;
 export const WAIST2_METHODS = [
   "body/discover", "body/heartbeat", "body/shutdown", "percept/emit",

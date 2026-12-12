@@ -1,4 +1,4 @@
-//! Shared Waist-2 (`monoagens.body.v1`) body runtime, honest `R-47` cue tracker,
+//! Shared Waist-2 (`monoharness.body.v1`) body runtime, honest `R-47` cue tracker,
 //! and split-bubble chat delivery with mid-stream barge-in and `R-09` echo correlation.
 
 #![forbid(unsafe_code)]

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from monoagens_sdk import (
+from monoharness_sdk import (
     AsyncBodySession,
     BodyAdapter,
     RpcFailure,

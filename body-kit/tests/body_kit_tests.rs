@@ -1,8 +1,8 @@
-use monoagens_body_kit::{
+use monoharness_body_kit::{
     BargeInToken, BubbleSender, EchoRegistry, HonestCueKind, HonestCueThresholds, HonestCueTracker,
     PersistentBodyRuntime, deliver_split_bubbles, split_text_chunks,
 };
-use monoagens_body_sdk::{ActionId, CapabilityId, ReceiptOutcome, TerminationReason, Time};
+use monoharness_body_sdk::{ActionId, CapabilityId, ReceiptOutcome, TerminationReason, Time};
 use tempfile::TempDir;
 
 struct RecordingSender {
@@ -181,7 +181,7 @@ fn honest_cue_tracker_emits_only_past_thresholds() {
 #[test]
 fn persistent_runtime_survives_drop_and_reload() {
     let tmp = TempDir::new().expect("tempdir");
-    let receipt = monoagens_body_kit::make_terminal_receipt(
+    let receipt = monoharness_body_kit::make_terminal_receipt(
         ActionId::new("act-persist-1"),
         CapabilityId::new("chat.speak"),
         ReceiptOutcome::Done,
@@ -210,35 +210,35 @@ struct VersionedBody {
     version: &'static str,
 }
 
-impl monoagens_body_sdk::BodyHandler for VersionedBody {
+impl monoharness_body_sdk::BodyHandler for VersionedBody {
     fn discover(
         &mut self,
-        _params: monoagens_body_sdk::BodyDiscoverParams,
-    ) -> Result<monoagens_body_sdk::BodyDiscoverResult, monoagens_body_sdk::Waist2Error> {
-        Ok(monoagens_body_sdk::BodyDiscoverResult {
-            body_id: monoagens_body_sdk::BodyId::new("plugin-versioned"),
-            protocol_version: monoagens_body_sdk::CURRENT_PROTOCOL_VERSION,
+        _params: monoharness_body_sdk::BodyDiscoverParams,
+    ) -> Result<monoharness_body_sdk::BodyDiscoverResult, monoharness_body_sdk::Waist2Error> {
+        Ok(monoharness_body_sdk::BodyDiscoverResult {
+            body_id: monoharness_body_sdk::BodyId::new("plugin-versioned"),
+            protocol_version: monoharness_body_sdk::CURRENT_PROTOCOL_VERSION,
             capabilities: Vec::new(),
-            places: vec![monoagens_body_sdk::PlaceId::new(format!("cap:{}", self.version))],
+            places: vec![monoharness_body_sdk::PlaceId::new(format!("cap:{}", self.version))],
         })
     }
     fn execute(
         &mut self,
-        _p: monoagens_body_sdk::ActionExecuteParams,
-    ) -> Result<monoagens_body_sdk::ActionExecuteResult, monoagens_body_sdk::Waist2Error> {
-        Err(monoagens_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
+        _p: monoharness_body_sdk::ActionExecuteParams,
+    ) -> Result<monoharness_body_sdk::ActionExecuteResult, monoharness_body_sdk::Waist2Error> {
+        Err(monoharness_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
     }
     fn cancel(
         &mut self,
-        _p: monoagens_body_sdk::ActionCancelParams,
-    ) -> Result<monoagens_body_sdk::ActionCancelResult, monoagens_body_sdk::Waist2Error> {
-        Err(monoagens_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
+        _p: monoharness_body_sdk::ActionCancelParams,
+    ) -> Result<monoharness_body_sdk::ActionCancelResult, monoharness_body_sdk::Waist2Error> {
+        Err(monoharness_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
     }
     fn resolve_approval(
         &mut self,
-        _p: monoagens_body_sdk::ApprovalResolveParams,
-    ) -> Result<monoagens_body_sdk::ApprovalResolveResult, monoagens_body_sdk::Waist2Error> {
-        Err(monoagens_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
+        _p: monoharness_body_sdk::ApprovalResolveParams,
+    ) -> Result<monoharness_body_sdk::ApprovalResolveResult, monoharness_body_sdk::Waist2Error> {
+        Err(monoharness_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
     }
 }
 
@@ -265,14 +265,14 @@ struct CountingExecuteBody {
     calls: usize,
 }
 
-impl monoagens_body_sdk::BodyHandler for CountingExecuteBody {
+impl monoharness_body_sdk::BodyHandler for CountingExecuteBody {
     fn discover(
         &mut self,
-        _params: monoagens_body_sdk::BodyDiscoverParams,
-    ) -> Result<monoagens_body_sdk::BodyDiscoverResult, monoagens_body_sdk::Waist2Error> {
-        Ok(monoagens_body_sdk::BodyDiscoverResult {
-            body_id: monoagens_body_sdk::BodyId::new("plugin-counting"),
-            protocol_version: monoagens_body_sdk::CURRENT_PROTOCOL_VERSION,
+        _params: monoharness_body_sdk::BodyDiscoverParams,
+    ) -> Result<monoharness_body_sdk::BodyDiscoverResult, monoharness_body_sdk::Waist2Error> {
+        Ok(monoharness_body_sdk::BodyDiscoverResult {
+            body_id: monoharness_body_sdk::BodyId::new("plugin-counting"),
+            protocol_version: monoharness_body_sdk::CURRENT_PROTOCOL_VERSION,
             capabilities: Vec::new(),
             places: Vec::new(),
         })
@@ -280,12 +280,12 @@ impl monoagens_body_sdk::BodyHandler for CountingExecuteBody {
 
     fn execute(
         &mut self,
-        p: monoagens_body_sdk::ActionExecuteParams,
-    ) -> Result<monoagens_body_sdk::ActionExecuteResult, monoagens_body_sdk::Waist2Error> {
+        p: monoharness_body_sdk::ActionExecuteParams,
+    ) -> Result<monoharness_body_sdk::ActionExecuteResult, monoharness_body_sdk::Waist2Error> {
         self.calls += 1;
-        Ok(monoagens_body_sdk::ActionExecuteResult {
+        Ok(monoharness_body_sdk::ActionExecuteResult {
             accepted: true,
-            receipt: Some(monoagens_body_kit::make_terminal_receipt(
+            receipt: Some(monoharness_body_kit::make_terminal_receipt(
                 p.action_id,
                 p.capability_id,
                 ReceiptOutcome::Done,
@@ -302,16 +302,16 @@ impl monoagens_body_sdk::BodyHandler for CountingExecuteBody {
 
     fn cancel(
         &mut self,
-        _p: monoagens_body_sdk::ActionCancelParams,
-    ) -> Result<monoagens_body_sdk::ActionCancelResult, monoagens_body_sdk::Waist2Error> {
-        Err(monoagens_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
+        _p: monoharness_body_sdk::ActionCancelParams,
+    ) -> Result<monoharness_body_sdk::ActionCancelResult, monoharness_body_sdk::Waist2Error> {
+        Err(monoharness_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
     }
 
     fn resolve_approval(
         &mut self,
-        _p: monoagens_body_sdk::ApprovalResolveParams,
-    ) -> Result<monoagens_body_sdk::ApprovalResolveResult, monoagens_body_sdk::Waist2Error> {
-        Err(monoagens_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
+        _p: monoharness_body_sdk::ApprovalResolveParams,
+    ) -> Result<monoharness_body_sdk::ApprovalResolveResult, monoharness_body_sdk::Waist2Error> {
+        Err(monoharness_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
     }
 }
 
@@ -329,7 +329,7 @@ fn make_percept_emit_line(id: u64, key: &str) -> String {
             "place": "room:1",
             "audience": ["per_a", "soul"],
             "timestamp_ms": 1000,
-            "payload": monoagens_body_sdk::OpaquePayload::from_bytes(b"hi")
+            "payload": monoharness_body_sdk::OpaquePayload::from_bytes(b"hi")
         }
     })
     .to_string()
@@ -339,48 +339,48 @@ struct CountingPerceptBody {
     calls: usize,
 }
 
-impl monoagens_body_sdk::BodyHandler for CountingPerceptBody {
+impl monoharness_body_sdk::BodyHandler for CountingPerceptBody {
     fn discover(
         &mut self,
-        _params: monoagens_body_sdk::BodyDiscoverParams,
-    ) -> Result<monoagens_body_sdk::BodyDiscoverResult, monoagens_body_sdk::Waist2Error> {
+        _params: monoharness_body_sdk::BodyDiscoverParams,
+    ) -> Result<monoharness_body_sdk::BodyDiscoverResult, monoharness_body_sdk::Waist2Error> {
         unreachable!()
     }
 
     fn on_percept(
         &mut self,
-        _params: monoagens_body_sdk::PerceptEmitParams,
-    ) -> Result<monoagens_body_sdk::PerceptEmitResult, monoagens_body_sdk::Waist2Error> {
+        _params: monoharness_body_sdk::PerceptEmitParams,
+    ) -> Result<monoharness_body_sdk::PerceptEmitResult, monoharness_body_sdk::Waist2Error> {
         self.calls += 1;
-        Ok(monoagens_body_sdk::PerceptEmitResult { accepted: true })
+        Ok(monoharness_body_sdk::PerceptEmitResult { accepted: true })
     }
 
     fn execute(
         &mut self,
-        _p: monoagens_body_sdk::ActionExecuteParams,
-    ) -> Result<monoagens_body_sdk::ActionExecuteResult, monoagens_body_sdk::Waist2Error> {
+        _p: monoharness_body_sdk::ActionExecuteParams,
+    ) -> Result<monoharness_body_sdk::ActionExecuteResult, monoharness_body_sdk::Waist2Error> {
         unreachable!()
     }
 
     fn cancel(
         &mut self,
-        _p: monoagens_body_sdk::ActionCancelParams,
-    ) -> Result<monoagens_body_sdk::ActionCancelResult, monoagens_body_sdk::Waist2Error> {
+        _p: monoharness_body_sdk::ActionCancelParams,
+    ) -> Result<monoharness_body_sdk::ActionCancelResult, monoharness_body_sdk::Waist2Error> {
         unreachable!()
     }
 
     fn resolve_approval(
         &mut self,
-        _p: monoagens_body_sdk::ApprovalResolveParams,
-    ) -> Result<monoagens_body_sdk::ApprovalResolveResult, monoagens_body_sdk::Waist2Error> {
+        _p: monoharness_body_sdk::ApprovalResolveParams,
+    ) -> Result<monoharness_body_sdk::ApprovalResolveResult, monoharness_body_sdk::Waist2Error> {
         unreachable!()
     }
 }
 
 #[test]
 fn idempotency_cache_enforces_bounded_lru_and_ttl_eviction() {
-    assert_eq!(monoagens_body_kit::IDEMPOTENCY_CACHE_MAX_ENTRIES, 1024);
-    assert_eq!(monoagens_body_kit::IDEMPOTENCY_CACHE_TTL_MS, 7 * 86_400_000);
+    assert_eq!(monoharness_body_kit::IDEMPOTENCY_CACHE_MAX_ENTRIES, 1024);
+    assert_eq!(monoharness_body_kit::IDEMPOTENCY_CACHE_TTL_MS, 7 * 86_400_000);
 
     let tmp = TempDir::new().expect("tempdir");
     let mut handler = CountingPerceptBody { calls: 0 };

@@ -1,7 +1,7 @@
 [project]
-name = "monoagens-body-sdk"
+name = "monoharness-body-sdk"
 version = "0.1.0"
-description = "Thin Waist-2 (monoagens.body.v1) Python body SDK shim"
+description = "Thin Waist-2 (monoharness.body.v1) Python body SDK shim"
 requires-python = ">=3.12"
 dependencies = []
 

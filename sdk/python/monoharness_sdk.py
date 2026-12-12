@@ -1,4 +1,4 @@
-"""Thin Waist-2 (monoagens.body.v1) Python body SDK shim."""
+"""Thin Waist-2 (monoharness.body.v1) Python body SDK shim."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import sys
 import time
 from typing import Any, Callable, Protocol, TextIO
 
-OPENRPC_SCHEMA_PATH = "../../crates/protocol/openrpc/monoagens.body.v1.openrpc.json"
+OPENRPC_SCHEMA_PATH = "../../crates/protocol/openrpc/monoharness.body.v1.openrpc.json"
 PROTOCOL_VERSION = {"major": 1, "minor": 0}
 WAIST2_METHODS = (
     "body/discover",

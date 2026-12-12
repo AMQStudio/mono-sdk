@@ -1,12 +1,12 @@
 [package]
-name = "monoagens-body-kit"
+name = "monoharness-body-kit"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-monoagens-body-sdk = { version = "0.1.0", path = "../sdk/rust" }
-monoagens-protocol = { version = "0.1.0", path = "../protocol" }
+monoharness-body-sdk = { version = "0.1.0", path = "../sdk/rust" }
+monoharness-protocol = { version = "0.1.0", path = "../protocol" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

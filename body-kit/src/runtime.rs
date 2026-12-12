@@ -1,6 +1,6 @@
-//! Persistent Waist-2 (`monoagens.body.v1`) body runner built atop `monoagens_body_sdk`.
+//! Persistent Waist-2 (`monoharness.body.v1`) body runner built atop `monoharness_body_sdk`.
 //!
-//! Adds atomic file-backed `MONOAGENS_BODY_STATE_DIR` persistence for `idempotency_key`
+//! Adds atomic file-backed `MONOHARNESS_BODY_STATE_DIR` persistence for `idempotency_key`
 //! deduplication, `state/query` crash recovery (`B-MUST-03`), `blob/put`/`blob/get`,
 //! and strict audience/place validation (`-32006 ERR_UNDECLARED_AUDIENCE`).
 
@@ -11,7 +11,7 @@ use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use monoagens_body_sdk::{
+use monoharness_body_sdk::{
     ActionCancelParams, ActionExecuteParams, ActionExecuteResult, ActionId, ActionReceiptParams,
     ActionReceiptResult, ApprovalResolveParams, Audience, BlobGetParams, BlobGetResult,
     BlobPutParams, BlobPutResult, BodyDiscoverParams, BodyHandler, BodyHeartbeatParams,
@@ -91,10 +91,10 @@ impl<'de> Deserialize<'de> for CachedIdempotencyEntry {
     }
 }
 
-/// Reads `MONOAGENS_BODY_STATE_DIR` if set and non-empty.
+/// Reads `MONOHARNESS_BODY_STATE_DIR` if set and non-empty.
 #[must_use]
 pub fn load_state_dir_from_env() -> Option<PathBuf> {
-    env::var_os("MONOAGENS_BODY_STATE_DIR")
+    env::var_os("MONOHARNESS_BODY_STATE_DIR")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
 }
@@ -135,7 +135,7 @@ pub fn make_terminal_receipt(
     termination_reason: Option<TerminationReason>,
     progress: Option<f32>,
     delivered_units: Option<u64>,
-    h_act: Option<monoagens_body_sdk::HAct>,
+    h_act: Option<monoharness_body_sdk::HAct>,
     timestamp_ms: Time,
 ) -> Receipt {
     Receipt {
@@ -159,7 +159,7 @@ pub fn make_refused_receipt(
     capability_id: CapabilityId,
     reason_code: impl Into<String>,
     detail: impl Into<String>,
-    h_act: Option<monoagens_body_sdk::HAct>,
+    h_act: Option<monoharness_body_sdk::HAct>,
     timestamp_ms: Time,
 ) -> Receipt {
     make_terminal_receipt(

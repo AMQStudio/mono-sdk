@@ -3,20 +3,20 @@ use std::collections::BTreeMap;
 use monoharness_protocol::{
     Action, ActionCancelParams, ActionCancelResult, ActionCanonicalInput, ActionExecuteParams,
     ActionExecuteResult, ActionId, ActionReceiptParams, ActionReceiptResult, ActorFacts, ActorId,
-    ApprovalResolveParams, ApprovalResolveResult, AttachmentHandle, Audience, BlobGetParams,
-    BlobGetResult, BlobPutParams, BlobPutResult, BodyDiscoverParams, BodyDiscoverResult,
-    BodyHeartbeatParams, BodyHeartbeatResult, BodyId, BodyShutdownParams, BodyShutdownResult,
-    BodyState, BodyStatus, CapabilityDescriptor, CapabilityFlags, CapabilityId,
+    ApprovalResolveParams, ApprovalResolveResult, AssistantScope, AttachmentHandle, Audience,
+    BlobGetParams, BlobGetResult, BlobPutParams, BlobPutResult, BodyDiscoverParams,
+    BodyDiscoverResult, BodyHeartbeatParams, BodyHeartbeatResult, BodyId, BodyShutdownParams,
+    BodyShutdownResult, BodyState, BodyStatus, CapabilityDescriptor, CapabilityFlags, CapabilityId,
     CapabilitySchemaHash, CatchupPolicy, ChannelId, ChannelPrediction, ClassificationVerdict,
     ConsolidateOutput, CorrelationId, DeclassToken, DomainFactKind, DomainId, EmbeddingTag,
     EventId, ExpectKind, FModal, HAct, MetaValue, ModalitySlot, OpaquePayload, OrientScore,
     OriginActor, OwnerSigned, PendingApproval, Percept, PerceptEmitParams, PerceptEmitResult,
-    PlaceId, PrincipalLink, PrincipalLinkStatus, PromiseMeta, ProtocolError, ProtocolVersion,
-    QuestionAnswerParams, QuestionAnswerResult, Receipt, ReceiptOutcome, RecurrenceSchedule,
-    RecurrenceSpec, ResolveOutcome, RpcId, SensedEffect, StateQueryParams, StateQueryResult,
-    StateQueryStatus, TaggedEmbedding, Taint, TerminationReason, ThoughtAct, ThoughtBatch, Time,
-    VisibleScope, Waist2Call, Waist2Error, Waist2ErrorCode, Waist2Headers, Waist2Method,
-    Waist2Request, Waist2Response, sort_capabilities,
+    PlaceId, PluginConfigField, PluginVisualMetadata, PrincipalLink, PrincipalLinkStatus,
+    PromiseMeta, ProtocolError, ProtocolVersion, QuestionAnswerParams, QuestionAnswerResult,
+    Receipt, ReceiptOutcome, RecurrenceSchedule, RecurrenceSpec, ResolveOutcome, RpcId,
+    SensedEffect, StateQueryParams, StateQueryResult, StateQueryStatus, TaggedEmbedding, Taint,
+    TerminationReason, ThoughtAct, ThoughtBatch, Time, VisibleScope, Waist2Call, Waist2Error,
+    Waist2ErrorCode, Waist2Headers, Waist2Method, Waist2Request, Waist2Response, sort_capabilities,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -933,4 +933,46 @@ fn legacy_capability_flags_deserialize_with_additive_defaults() {
         gateway_internal: true,
     };
     round_trip(&full);
+}
+
+#[test]
+fn plugin_visual_metadata_v2_round_trips_and_supports_v1_defaults() {
+    // Schema v1 JSON without icon_svg, assistant_scope, or config_schema deserializes cleanly.
+    let v1_json = json!({
+        "schema": 1,
+        "id": "workspace",
+        "canonical_name": "Workspace"
+    });
+    let v1_parsed: PluginVisualMetadata =
+        serde_json::from_value(v1_json).expect("v1 manifest must deserialize");
+    assert_eq!(v1_parsed.icon_svg, None);
+    assert_eq!(v1_parsed.assistant_scope, AssistantScope::AllAssistants);
+    assert!(v1_parsed.config_schema.is_empty());
+
+    // Schema v2 full payload round-trips cleanly.
+    let mut label = BTreeMap::new();
+    label.insert("en".to_owned(), "Operating Mode".to_owned());
+    label.insert("id".to_owned(), "Mode Operasi".to_owned());
+    let mut description = BTreeMap::new();
+    description.insert("en".to_owned(), "Select mode".to_owned());
+    description.insert("id".to_owned(), "Pilih mode".to_owned());
+
+    let v2 = PluginVisualMetadata {
+        icon_svg: Some("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"/></svg>".to_owned()),
+        assistant_scope: AssistantScope::PerAssistant,
+        config_schema: vec![PluginConfigField {
+            key: "mode".to_owned(),
+            field_type: "select".to_owned(),
+            label,
+            description,
+            default: Some(MetaValue::String("off".to_owned())),
+            required: false,
+            secret: false,
+            options: Some(vec!["off".to_owned(), "external".to_owned()]),
+        }],
+    };
+    let encoded = serde_json::to_value(&v2).expect("serialize");
+    assert_eq!(encoded["assistant_scope"], "per_assistant");
+    assert_eq!(encoded["config_schema"][0]["type"], "select");
+    round_trip(&v2);
 }

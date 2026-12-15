@@ -405,7 +405,9 @@ impl PersistentBodyRuntime {
                 .state
                 .idempotency_cache
                 .get(&cache_key)
-                .is_some_and(|entry| now_ms.saturating_sub(entry.inserted_at_ms) > self.cache_ttl_ms);
+                .is_some_and(|entry| {
+                    now_ms.saturating_sub(entry.inserted_at_ms) > self.cache_ttl_ms
+                });
             if is_expired {
                 self.state.idempotency_cache.remove(&cache_key);
             } else if self.state.idempotency_cache.contains_key(&cache_key) {

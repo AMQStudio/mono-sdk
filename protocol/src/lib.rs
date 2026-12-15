@@ -9,6 +9,7 @@
 pub mod facts;
 pub mod ids;
 pub mod message;
+pub mod metadata;
 #[cfg(feature = "schema")]
 pub mod schema;
 pub mod thought;
@@ -29,6 +30,9 @@ pub use ids::{
 pub use message::{
     Action, ActorFacts, AttachmentHandle, BodyState, BodyStatus, ChannelPrediction, EmbeddingTag,
     FModal, ModalitySlot, OpaquePayload, OrientScore, Percept, TaggedEmbedding,
+};
+pub use metadata::{
+    AssistantScope, MAX_ICON_SVG_BYTES, PluginConfigField, PluginVisualMetadata,
 };
 pub use thought::{
     ClassificationVerdict, ConsolidateOutput, ExpectKind, ResolveOutcome, ThoughtAct, ThoughtBatch,

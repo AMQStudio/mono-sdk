@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Scope determining whether a plugin applies across all assistants or per assistant.",
+  "oneOf": [
+    {
+      "const": "all_assistants",
+      "description": "Plugin is shared across all assistants (e.g. `workspace`, `web-search`).",
+      "type": "string"
+    },
+    {
+      "const": "per_assistant",
+      "description": "Plugin is configured/paired per assistant (e.g. `whatsapp`, `telegram`).",
+      "type": "string"
+    }
+  ],
+  "title": "AssistantScope"
+}

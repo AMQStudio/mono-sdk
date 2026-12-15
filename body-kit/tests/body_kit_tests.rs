@@ -219,7 +219,10 @@ impl monoharness_body_sdk::BodyHandler for VersionedBody {
             body_id: monoharness_body_sdk::BodyId::new("plugin-versioned"),
             protocol_version: monoharness_body_sdk::CURRENT_PROTOCOL_VERSION,
             capabilities: Vec::new(),
-            places: vec![monoharness_body_sdk::PlaceId::new(format!("cap:{}", self.version))],
+            places: vec![monoharness_body_sdk::PlaceId::new(format!(
+                "cap:{}",
+                self.version
+            ))],
         })
     }
     fn execute(
@@ -237,7 +240,8 @@ impl monoharness_body_sdk::BodyHandler for VersionedBody {
     fn resolve_approval(
         &mut self,
         _p: monoharness_body_sdk::ApprovalResolveParams,
-    ) -> Result<monoharness_body_sdk::ApprovalResolveResult, monoharness_body_sdk::Waist2Error> {
+    ) -> Result<monoharness_body_sdk::ApprovalResolveResult, monoharness_body_sdk::Waist2Error>
+    {
         Err(monoharness_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
     }
 }
@@ -310,7 +314,8 @@ impl monoharness_body_sdk::BodyHandler for CountingExecuteBody {
     fn resolve_approval(
         &mut self,
         _p: monoharness_body_sdk::ApprovalResolveParams,
-    ) -> Result<monoharness_body_sdk::ApprovalResolveResult, monoharness_body_sdk::Waist2Error> {
+    ) -> Result<monoharness_body_sdk::ApprovalResolveResult, monoharness_body_sdk::Waist2Error>
+    {
         Err(monoharness_body_sdk::Waist2Error::invalid_receipt_transition("unused"))
     }
 }
@@ -372,7 +377,8 @@ impl monoharness_body_sdk::BodyHandler for CountingPerceptBody {
     fn resolve_approval(
         &mut self,
         _p: monoharness_body_sdk::ApprovalResolveParams,
-    ) -> Result<monoharness_body_sdk::ApprovalResolveResult, monoharness_body_sdk::Waist2Error> {
+    ) -> Result<monoharness_body_sdk::ApprovalResolveResult, monoharness_body_sdk::Waist2Error>
+    {
         unreachable!()
     }
 }
@@ -380,12 +386,15 @@ impl monoharness_body_sdk::BodyHandler for CountingPerceptBody {
 #[test]
 fn idempotency_cache_enforces_bounded_lru_and_ttl_eviction() {
     assert_eq!(monoharness_body_kit::IDEMPOTENCY_CACHE_MAX_ENTRIES, 1024);
-    assert_eq!(monoharness_body_kit::IDEMPOTENCY_CACHE_TTL_MS, 7 * 86_400_000);
+    assert_eq!(
+        monoharness_body_kit::IDEMPOTENCY_CACHE_TTL_MS,
+        7 * 86_400_000
+    );
 
     let tmp = TempDir::new().expect("tempdir");
     let mut handler = CountingPerceptBody { calls: 0 };
-    let mut rt = PersistentBodyRuntime::new(Some(tmp.path().to_path_buf()))
-        .with_cache_limits(3, 1_000);
+    let mut rt =
+        PersistentBodyRuntime::new(Some(tmp.path().to_path_buf())).with_cache_limits(3, 1_000);
 
     rt.dispatch_line_at(&make_percept_emit_line(1, "k1"), &mut handler, 100)
         .expect("k1");
@@ -491,4 +500,64 @@ fn idempotency_cache_deserializes_legacy_bare_value_entries() {
     // Reloading after save persists new tuple format cleanly.
     let reloaded = PersistentBodyRuntime::new(Some(tmp.path().to_path_buf()));
     assert!(reloaded.idempotency_cache_contains("action/execute:legacy-1"));
+}
+
+#[test]
+fn plugin_visual_metadata_helpers_sync_discover_meta_and_validate_svg() {
+    use monoharness_body_kit::{
+        AssistantScope, discover_meta_from_plugin_metadata, parse_plugin_visual_metadata,
+        validate_icon_svg, with_visual_metadata,
+    };
+
+    let sample_manifest = serde_json::json!({
+        "schema": 2,
+        "id": "demo",
+        "canonical_name": "Demo",
+        "icon_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8\"/></svg>",
+        "assistant_scope": "per_assistant",
+        "config_schema": [
+            {
+                "key": "api_key",
+                "type": "secret",
+                "label": { "en": "API Key", "id": "Kunci API" },
+                "description": { "en": "Secret token", "id": "Token rahasia" },
+                "default": "",
+                "required": true,
+                "secret": true
+            }
+        ],
+        "locales": {
+            "en": {
+                "display_name": "Demo Plugin",
+                "labels": {
+                    "demo.run": "Run Demo"
+                }
+            }
+        }
+    })
+    .to_string();
+
+    let parsed = parse_plugin_visual_metadata(&sample_manifest).expect("parse visual metadata");
+    assert_eq!(parsed.assistant_scope, AssistantScope::PerAssistant);
+    assert_eq!(parsed.config_schema.len(), 1);
+    assert_eq!(parsed.config_schema[0].field_type, "secret");
+    validate_icon_svg(parsed.icon_svg.as_deref().unwrap()).expect("valid svg");
+
+    assert!(validate_icon_svg("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><script>alert(1)</script></svg>").is_err());
+    assert!(validate_icon_svg("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" onload=\"evil()\"></svg>").is_err());
+
+    let meta = discover_meta_from_plugin_metadata(&sample_manifest).expect("discover meta");
+    assert_eq!(meta["display_name"], "Demo Plugin");
+    assert_eq!(meta["capability_labels"]["demo.run"], "Run Demo");
+    assert_eq!(meta["assistant_scope"], "per_assistant");
+    assert_eq!(meta["config_schema"][0]["key"], "api_key");
+    assert!(meta["icon_svg"].as_str().unwrap().starts_with("<svg"));
+
+    let merged = with_visual_metadata(
+        serde_json::json!({ "display_name": "Custom", "capability_labels": { "x": "X" } }),
+        &sample_manifest,
+    );
+    assert_eq!(merged["display_name"], "Custom");
+    assert_eq!(merged["assistant_scope"], "per_assistant");
+    assert_eq!(merged["config_schema"][0]["key"], "api_key");
 }

@@ -23,6 +23,7 @@ use crate::message::{
     Action, ActorFacts, AttachmentHandle, BodyState, BodyStatus, ChannelPrediction, EmbeddingTag,
     FModal, ModalitySlot, OpaquePayload, OrientScore, Percept, TaggedEmbedding,
 };
+use crate::metadata::{AssistantScope, PluginConfigField, PluginVisualMetadata};
 use crate::thought::{
     ClassificationVerdict, ConsolidateOutput, ExpectKind, ResolveOutcome, ThoughtAct, ThoughtBatch,
 };
@@ -202,6 +203,11 @@ pub fn generate_all_json_schemas() -> BTreeMap<&'static str, Value> {
     insert_schema!(TaggedEmbedding, "TaggedEmbedding");
     insert_schema!(ThoughtAct, "ThoughtAct");
     insert_schema!(ThoughtBatch, "ThoughtBatch");
+
+    // Plugin metadata v2
+    insert_schema!(AssistantScope, "AssistantScope");
+    insert_schema!(PluginConfigField, "PluginConfigField");
+    insert_schema!(PluginVisualMetadata, "PluginVisualMetadata");
 
     // Waist-2 envelopes & twelve methods
     insert_schema!(ActionCancelParams, "ActionCancelParams");

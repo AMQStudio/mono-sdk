@@ -1,9 +1,10 @@
 use monoharness_body_sdk::{
     ActionCancelParams, ActionCancelResult, ActionExecuteParams, ActionExecuteResult, ActionId,
-    ApprovalResolveParams, ApprovalResolveResult, BodyDiscoverParams, BodyDiscoverResult,
-    BodyHandler, BodyId, BodyRuntime, BodyStatus, HeartbeatScheduler, OpaquePayload, RpcId,
-    StateQueryResult, StateQueryStatus, Waist2Error, Waist2ErrorCode, Waist2Headers, Waist2Method,
-    Waist2Request, Waist2Response, sha256_hex,
+    ApprovalResolveParams, ApprovalResolveResult, AssistantScope, BodyDiscoverParams,
+    BodyDiscoverResult, BodyHandler, BodyId, BodyRuntime, BodyStatus, HeartbeatScheduler,
+    OpaquePayload, PluginConfigField, PluginVisualMetadata, RpcId, StateQueryResult,
+    StateQueryStatus, Waist2Error, Waist2ErrorCode, Waist2Headers, Waist2Method, Waist2Request,
+    Waist2Response, sha256_hex,
 };
 use monoharness_protocol::{
     ActorId, Audience, CapabilityDescriptor, CapabilityFlags, CapabilityId, CapabilitySchemaHash,
@@ -145,7 +146,8 @@ fn smoke_round_trip_dedup_journal_blob_and_heartbeat() {
     ))
     .expect("serialize");
     let blob_resp: Waist2Response<Value> =
-        serde_json::from_str(&rt.dispatch_line(&bad_blob, &mut body).expect("resp")).expect("parse");
+        serde_json::from_str(&rt.dispatch_line(&bad_blob, &mut body).expect("resp"))
+            .expect("parse");
     assert_eq!(
         blob_resp.error.expect("err").error_code(),
         Some(Waist2ErrorCode::HashMismatch)
@@ -167,4 +169,12 @@ fn smoke_round_trip_dedup_journal_blob_and_heartbeat() {
     );
     assert!(!hb.is_due(500));
     assert!(hb.is_due(1_100));
+
+    // Plugin metadata v2 types re-exported by body-sdk.
+    let vis = PluginVisualMetadata {
+        icon_svg: None,
+        assistant_scope: AssistantScope::AllAssistants,
+        config_schema: vec![PluginConfigField::default()],
+    };
+    assert_eq!(vis.config_schema[0].field_type, "string");
 }

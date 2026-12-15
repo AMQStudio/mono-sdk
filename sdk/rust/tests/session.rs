@@ -58,7 +58,10 @@ fn outbound_builder_round_trips_and_validates_audience() {
             OpaquePayload::from_bytes(b"hi".as_slice()),
         )
         .expect_err("empty audience must be rejected");
-    assert_eq!(empty_err.error_code(), Some(Waist2ErrorCode::UndeclaredAudience));
+    assert_eq!(
+        empty_err.error_code(),
+        Some(Waist2ErrorCode::UndeclaredAudience)
+    );
 
     let empty_percept = Percept::minimal(
         ActorId::new("tg:1"),

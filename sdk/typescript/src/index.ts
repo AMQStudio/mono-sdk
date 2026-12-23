@@ -127,6 +127,8 @@ export interface BlobGetResult {
 }
 
 export interface BodyHandlers {
+  /** The body works on several actions at once. `runStdio` then reads on while they run. */
+  concurrent?: boolean;
   discover(params: Record<string, unknown>): Promise<Record<string, unknown>> | Record<string, unknown>;
   execute(params: Record<string, unknown>): Promise<{ accepted: boolean; receipt?: Receipt }> | { accepted: boolean; receipt?: Receipt };
   cancel(params: Record<string, unknown>): Promise<{ cancelled: boolean; receipt?: Receipt }> | { cancelled: boolean; receipt?: Receipt };
@@ -175,6 +177,7 @@ export class HeartbeatScheduler {
 
 export class BodyAdapter {
   private readonly idem = new Map<string, unknown>();
+  private readonly inFlight = new Map<string, Promise<unknown>>();
   private readonly journal = new Map<string, StateQueryStatus>();
   private readonly blobs = new Map<string, Uint8Array>();
   private readonly handlers: BodyHandlers;
@@ -198,12 +201,25 @@ export class BodyAdapter {
     }
   }
 
-  async runStdio(input = process.stdin, output = process.stdout): Promise<void> {
+  /**
+   * Answers requests until the input ends: one after the other, or, for a `concurrent` body, each
+   * action as soon as it is done and everything else (such as `action/cancel`) at once.
+   */
+  async runStdio(input: Readable = process.stdin, output: Writable = process.stdout): Promise<void> {
     const rl = createInterface({ input, crlfDelay: Infinity });
+    const running = new Set<Promise<void>>();
     for await (const line of rl) {
-      const out = await this.handleLine(line);
-      if (out !== null) output.write(`${out}\n`);
+      const answered = this.handleLine(line).then((out) => {
+        if (out !== null) output.write(`${out}\n`);
+      });
+      if (this.handlers.concurrent && isLongRequest(line)) {
+        running.add(answered);
+        void answered.finally(() => running.delete(answered));
+      } else {
+        await answered;
+      }
     }
+    await Promise.all(running);
   }
 
   private async dispatch(req: Waist2Request<Record<string, unknown>>): Promise<unknown> {
@@ -214,9 +230,25 @@ export class BodyAdapter {
     }
     const key = `${req.method}:${headers.idempotency_key}`;
     if (this.idem.has(key)) return this.idem.get(key);
+    // A repeated request waits for the first one instead of doing the work again.
+    const first = this.inFlight.get(key);
+    if (first) return first;
+    const answer = this.answer(req).then((result) => {
+      this.idem.set(key, result);
+      return result;
+    }).finally(() => this.inFlight.delete(key));
+    this.inFlight.set(key, answer);
+    return answer;
+  }
+
+  private async answer(req: Waist2Request<Record<string, unknown>>): Promise<unknown> {
     let result: unknown;
     switch (req.method) {
-      case "body/discover": result = await this.handlers.discover(req.params); break;
+      case "body/discover": {
+        const found = await this.handlers.discover(req.params);
+        result = this.handlers.concurrent ? { ...found, _meta: { ...(found as { _meta?: object })._meta, concurrent: true } } : found;
+        break;
+      }
       case "body/heartbeat": result = { acknowledged_at_ms: req.params.timestamp_ms }; break;
       case "body/shutdown": result = this.handlers.onShutdown ? await this.handlers.onShutdown(req.params) : { accepted: true }; break;
       case "percept/emit":
@@ -267,8 +299,17 @@ export class BodyAdapter {
         break;
       }
     }
-    this.idem.set(key, result);
     return result;
+  }
+}
+
+/** Requests that a `concurrent` body may work on for a long time. */
+function isLongRequest(line: string): boolean {
+  try {
+    const { method } = JSON.parse(line) as { method?: string };
+    return method === "action/execute" || method === "approval/resolve";
+  } catch {
+    return false;
   }
 }
 

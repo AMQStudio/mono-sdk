@@ -193,6 +193,12 @@ pub struct PersistentBodyRuntime {
     next_access_seq: u64,
 }
 
+impl monoharness_body_sdk::LineDispatcher for PersistentBodyRuntime {
+    fn dispatch_line(&mut self, line: &str, handler: &mut dyn BodyHandler) -> Option<String> {
+        Self::dispatch_line(self, line, handler)
+    }
+}
+
 impl PersistentBodyRuntime {
     /// Creates a runtime optionally backed by `state_dir/waist2_body_state.json`.
     #[must_use]

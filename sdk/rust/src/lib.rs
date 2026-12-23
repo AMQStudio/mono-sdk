@@ -2,6 +2,10 @@
 
 #![forbid(unsafe_code)]
 
+mod concurrent;
+
+pub use concurrent::{ConcurrentBodyHandler, LineDispatcher, run_stdio_concurrent};
+
 use std::collections::{BTreeMap, HashMap};
 use std::io::{self, BufRead, Write};
 

@@ -9,6 +9,7 @@ import inspect
 import json
 from pathlib import Path
 import sys
+import threading
 import time
 from typing import Any, Callable, Protocol, TextIO
 
@@ -68,6 +69,8 @@ class Waist2Request:
 
 
 class BodyHandler(Protocol):
+    """What a body does. One that sets `concurrent = True` works on several actions at once."""
+
     def discover(self, params: dict[str, Any]) -> Any: ...
     def execute(self, params: dict[str, Any]) -> Any: ...
     def cancel(self, params: dict[str, Any]) -> Any: ...
@@ -124,6 +127,9 @@ class BodyAdapter:
         self._idem: dict[str, Any] = {}
         self._journal: dict[str, dict[str, Any]] = {}
         self._blobs: dict[str, bytes] = {}
+        self._concurrent = bool(getattr(handler, "concurrent", False))
+        self._running: dict[str, threading.Lock] = {}
+        self._running_guard = threading.Lock()
 
     def query_state(self, action_id: str) -> dict[str, Any]:
         return {"action_id": action_id, "status": self._journal.get(action_id, {"state": "unknown"})}
@@ -148,11 +154,43 @@ class BodyAdapter:
             return json.dumps({"jsonrpc": "2.0", "id": req.id, "error": {"code": exc.code, "message": exc.message}})
 
     def run_stdio(self, inp: TextIO = sys.stdin, out: TextIO = sys.stdout) -> None:
-        for line in inp:
+        """Answers requests until the input ends.
+
+        A `concurrent` body gets each action on its own thread, answered when it is done;
+        everything else, such as `action/cancel`, is answered at once.
+        """
+        writing = threading.Lock()
+
+        def answer(line: str) -> None:
             resp = self.handle_line(line)
             if resp is not None:
-                out.write(resp + "\n")
-                out.flush()
+                with writing:
+                    out.write(resp + "\n")
+                    out.flush()
+
+        def work(line: str, action_id: str) -> None:
+            # A repeated request waits for the first one and gets its reply.
+            with self._running_guard:
+                turn = self._running.setdefault(action_id, threading.Lock())
+            with turn:
+                answer(line)
+
+        threads: list[threading.Thread] = []
+        for line in inp:
+            action_id = _long_request(line) if self._concurrent else None
+            if action_id is None:
+                answer(line)
+                continue
+            thread = threading.Thread(target=work, args=(line, action_id))
+            thread.start()
+            threads = [t for t in threads if t.is_alive()] + [thread]
+        for thread in threads:
+            thread.join()
+
+    def _discovered(self, res: Any) -> Any:
+        if not self._concurrent:
+            return res
+        return {**res, "_meta": {**(res.get("_meta") or {}), "concurrent": True}}
 
     def _check_headers_and_cache(self, req: Waist2Request) -> tuple[str, Any] | tuple[str, None]:
         headers = req.params.get("headers") or {}
@@ -193,7 +231,7 @@ class BodyAdapter:
             return cached
         m, p = req.method, req.params
         if m == "body/discover":
-            res = self._handler.discover(p)
+            res = self._discovered(self._handler.discover(p))
         elif m == "body/shutdown":
             res = self._on_shutdown(p) if self._on_shutdown else {"accepted": True}
         elif m == "percept/emit":
@@ -227,6 +265,7 @@ class BodyAdapter:
             res = self._handler.discover(p)
             if inspect.isawaitable(res):
                 res = await res
+            res = self._discovered(res)
         elif m == "body/shutdown":
             res = self._on_shutdown(p) if self._on_shutdown else {"accepted": True}
             if inspect.isawaitable(res):
@@ -262,6 +301,17 @@ class BodyAdapter:
             res = self._dispatch_sync_builtin(m, p)
         self._idem[cache_key] = res
         return res
+
+
+def _long_request(line: str) -> str | None:
+    """The action id of a request that a `concurrent` body may work on for a long time."""
+    try:
+        req = json.loads(line)
+        if req["method"] in ("action/execute", "approval/resolve"):
+            return str(req["params"]["action_id"])
+    except (KeyError, TypeError, ValueError):
+        pass
+    return None
 
 
 def _rpc_key(rpc_id: int | str) -> tuple[str, int | str]:

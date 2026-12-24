@@ -28,6 +28,7 @@ impl BodyHandler for MockBody {
                 flags: CapabilityFlags::default(),
                 typical_latency_ms: 10,
                 capability_schema_hash: CapabilitySchemaHash::new("sha256:00"),
+                parameters: None,
                 sensed_effect: None,
             }],
             places: vec![PlaceId::new("cli:0")],
@@ -177,4 +178,26 @@ fn smoke_round_trip_dedup_journal_blob_and_heartbeat() {
         config_schema: vec![PluginConfigField::default()],
     };
     assert_eq!(vis.config_schema[0].field_type, "string");
+}
+
+#[test]
+fn a_declared_hook_without_an_answer_stops_the_action() {
+    let line = serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "hook/decide",
+        "params": {
+            "headers": Waist2Headers::new("h1"),
+            "event": "guardrails.before_action",
+            "capability_id": "web.fetch",
+            "action_id": "act-1",
+            "payload": OpaquePayload::from_bytes(b"{}".as_slice()),
+        },
+    });
+    let mut body = MockBody { exec_count: 0 };
+    let answer = BodyRuntime::default()
+        .dispatch_line(&line.to_string(), &mut body)
+        .expect("answer");
+    let answer: Value = serde_json::from_str(&answer).expect("json");
+    assert_eq!(answer["result"]["decision"], "deny", "{answer}");
 }

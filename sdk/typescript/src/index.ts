@@ -9,12 +9,13 @@ export const WAIST2_METHODS = [
   "body/discover", "body/heartbeat", "body/shutdown", "percept/emit",
   "action/execute", "action/cancel", "action/receipt", "approval/resolve",
   "question/answer", "state/query", "blob/put", "blob/get",
+  "hook/decide",
 ] as const;
 
 export type Waist2Method = (typeof WAIST2_METHODS)[number];
 export type RpcId = number | string | null;
 export type BodyStatus = "ready" | "busy" | "degraded" | "stopped";
-export type Taint = "untrusted" | "provisional" | "trusted";
+export type Taint = "untrusted" | "trusted";
 export type ModalitySlot = "image" | "audio_voice" | "video" | "sensor_blob";
 
 export interface ProtocolVersion { major: number; minor: number; }
@@ -135,8 +136,13 @@ export interface BodyHandlers {
   resolveApproval(params: Record<string, unknown>): Promise<{ applied: boolean }> | { applied: boolean };
   onPercept?(params: Record<string, unknown>): Promise<{ accepted: boolean }> | { accepted: boolean };
   onQuestion?(params: Record<string, unknown>): Promise<{ accepted: boolean }> | { accepted: boolean };
+  /** Answers a hook that the plugin declared. Without it every action is stopped, because nobody checked it. */
+  decide?(params: Record<string, unknown>): Promise<HookAnswer> | HookAnswer;
   onShutdown?(params: Record<string, unknown>): Promise<{ accepted: boolean }> | { accepted: boolean };
 }
+
+export interface HookAnswer { decision: "allow" | "deny"; reason?: string; }
+const UNANSWERED_HOOK: HookAnswer = { decision: "deny", reason: "the plugin declares this hook but does not answer it" };
 
 export class RpcFailure extends Error {
   readonly code: number;
@@ -279,6 +285,7 @@ export class BodyAdapter {
       }
       case "approval/resolve": result = await this.handlers.resolveApproval(req.params); break;
       case "question/answer": result = this.handlers.onQuestion ? await this.handlers.onQuestion(req.params) : { accepted: true }; break;
+      case "hook/decide": result = this.handlers.decide ? await this.handlers.decide(req.params) : UNANSWERED_HOOK; break;
       case "state/query": result = this.queryState(String(req.params.action_id)); break;
       case "blob/put": {
         const raw = Array.isArray(req.params.inline_bytes) ? Uint8Array.from(req.params.inline_bytes as number[]) : new Uint8Array();

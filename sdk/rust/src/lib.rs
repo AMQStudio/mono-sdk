@@ -15,7 +15,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 /// Pointer to the canonical OpenRPC 1.4.1 contract in `monoharness-protocol`.
-pub const OPENRPC_SCHEMA_PATH: &str = "crates/protocol/openrpc/monoharness.body.v1.openrpc.json";
+pub const OPENRPC_SCHEMA_PATH: &str = "protocol/openrpc/monoharness.body.v1.openrpc.json";
 
 /// Computes lowercase hex SHA-256 digest of `bytes`.
 #[must_use]
@@ -271,9 +271,21 @@ pub trait BodyHandler {
     fn on_shutdown(&mut self, _p: BodyShutdownParams) -> Result<BodyShutdownResult, Waist2Error> {
         Ok(BodyShutdownResult { accepted: true })
     }
+    /// Answers a hook that the plugin declared in `contributes.events.hooks`.
+    fn decide(&mut self, _p: HookDecideParams) -> Result<HookDecideResult, Waist2Error> {
+        Ok(unanswered_hook())
+    }
     /// Optional `_meta` object attached to `body/discover` responses (e.g. `display_name`, `capability_labels`).
     fn discover_meta(&self) -> Option<Value> {
         None
+    }
+}
+
+/// A declared hook without an implementation stops every action, because nobody checked it.
+pub(crate) fn unanswered_hook() -> HookDecideResult {
+    HookDecideResult {
+        decision: HookDecision::Deny,
+        reason: Some("the plugin declares this hook but does not answer it".to_owned()),
     }
 }
 
@@ -310,7 +322,7 @@ impl BodyRuntime {
         }
     }
 
-    /// Dispatches one NDJSON JSON-RPC 2.0 request line across all twelve Waist-2 methods.
+    /// Dispatches one NDJSON JSON-RPC 2.0 request line across the Waist-2 methods.
     pub fn dispatch_line(&mut self, line: &str, handler: &mut dyn BodyHandler) -> Option<String> {
         let req: Waist2Request<Value> = serde_json::from_str(line).ok()?;
         let id = req.id.clone();
@@ -401,6 +413,9 @@ impl BodyRuntime {
             }
             Waist2Method::QuestionAnswer => {
                 call::<QuestionAnswerParams, _>(&req.params, |p| handler.on_question(p))
+            }
+            Waist2Method::HookDecide => {
+                call::<HookDecideParams, _>(&req.params, |p| handler.decide(p))
             }
             Waist2Method::StateQuery => {
                 call::<StateQueryParams, _>(&req.params, |p| Ok(self.state_query(&p.action_id)))

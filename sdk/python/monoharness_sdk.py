@@ -13,7 +13,7 @@ import threading
 import time
 from typing import Any, Callable, Protocol, TextIO
 
-OPENRPC_SCHEMA_PATH = "../../crates/protocol/openrpc/monoharness.body.v1.openrpc.json"
+OPENRPC_SCHEMA_PATH = "../../protocol/openrpc/monoharness.body.v1.openrpc.json"
 PROTOCOL_VERSION = {"major": 1, "minor": 0}
 WAIST2_METHODS = (
     "body/discover",
@@ -28,7 +28,11 @@ WAIST2_METHODS = (
     "state/query",
     "blob/put",
     "blob/get",
+    "hook/decide",
 )
+
+# A declared hook without an answer stops every action, because nobody checked it.
+UNANSWERED_HOOK = {"decision": "deny", "reason": "the plugin declares this hook but does not answer it"}
 
 
 class RpcFailure(Exception):
@@ -119,11 +123,13 @@ class BodyAdapter:
         on_percept: Callable[[dict[str, Any]], Any] | None = None,
         on_question: Callable[[dict[str, Any]], Any] | None = None,
         on_shutdown: Callable[[dict[str, Any]], Any] | None = None,
+        decide: Callable[[dict[str, Any]], Any] | None = None,
     ) -> None:
         self._handler = handler
         self._on_percept = on_percept
         self._on_question = on_question
         self._on_shutdown = on_shutdown
+        self._decide = decide
         self._idem: dict[str, Any] = {}
         self._journal: dict[str, dict[str, Any]] = {}
         self._blobs: dict[str, bytes] = {}
@@ -251,6 +257,8 @@ class BodyAdapter:
             res = self._handler.resolve_approval(p)
         elif m == "question/answer":
             res = self._on_question(p) if self._on_question else {"accepted": True}
+        elif m == "hook/decide":
+            res = self._decide(p) if self._decide else UNANSWERED_HOOK
         else:
             res = self._dispatch_sync_builtin(m, p)
         self._idem[cache_key] = res
@@ -295,6 +303,10 @@ class BodyAdapter:
                 res = await res
         elif m == "question/answer":
             res = self._on_question(p) if self._on_question else {"accepted": True}
+            if inspect.isawaitable(res):
+                res = await res
+        elif m == "hook/decide":
+            res = self._decide(p) if self._decide else UNANSWERED_HOOK
             if inspect.isawaitable(res):
                 res = await res
         else:

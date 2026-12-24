@@ -27,7 +27,9 @@ pub fn validate_icon_svg(svg: &str) -> Result<(), String> {
     if !lower.contains("viewbox=") {
         return Err("icon_svg must declare a viewBox attribute".to_owned());
     }
-    if lower.contains("<script") || lower.contains("<foreignobject") || lower.contains("javascript:")
+    if lower.contains("<script")
+        || lower.contains("<foreignobject")
+        || lower.contains("javascript:")
     {
         return Err("icon_svg contains forbidden active content".to_owned());
     }
@@ -42,7 +44,10 @@ fn has_inline_event_handler(lower_svg: &str) -> bool {
     let mut i = 0;
     while i + 3 < bytes.len() {
         let prev_is_ws = i == 0 || bytes[i - 1].is_ascii_whitespace();
-        if prev_is_ws && bytes[i] == b'o' && bytes[i + 1] == b'n' && bytes[i + 2].is_ascii_alphabetic()
+        if prev_is_ws
+            && bytes[i] == b'o'
+            && bytes[i + 1] == b'n'
+            && bytes[i + 2].is_ascii_alphabetic()
         {
             let mut j = i + 2;
             while j < bytes.len() && bytes[j].is_ascii_alphabetic() {
@@ -88,10 +93,15 @@ pub fn discover_meta_from_plugin_metadata(raw_metadata_json: &str) -> Option<Val
             Value::String(display_name.to_owned()),
         );
     }
-    if let Some(labels) = root.pointer("/locales/en/labels").and_then(Value::as_object)
+    if let Some(labels) = root
+        .pointer("/locales/en/labels")
+        .and_then(Value::as_object)
         && !labels.is_empty()
     {
-        out.insert("capability_labels".to_owned(), Value::Object(labels.clone()));
+        out.insert(
+            "capability_labels".to_owned(),
+            Value::Object(labels.clone()),
+        );
     }
     insert_visual_fields(&mut out, &visual);
     Some(Value::Object(out))
@@ -113,7 +123,12 @@ pub fn with_visual_metadata(base_meta: Value, raw_metadata_json: &str) -> Value 
 }
 
 fn insert_visual_fields(out: &mut Map<String, Value>, visual: &PluginVisualMetadata) {
-    if let Some(svg) = visual.icon_svg.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(svg) = visual
+        .icon_svg
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         out.insert("icon_svg".to_owned(), Value::String(svg.to_owned()));
     }
     if let Ok(scope_val) = serde_json::to_value(visual.assistant_scope) {

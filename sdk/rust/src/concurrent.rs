@@ -10,8 +10,8 @@ use serde_json::{Value, json};
 use crate::{
     ActionCancelParams, ActionCancelResult, ActionExecuteParams, ActionExecuteResult, ActionId,
     ApprovalResolveParams, ApprovalResolveResult, BodyDiscoverParams, BodyDiscoverResult,
-    BodyHandler, BodyShutdownParams, BodyShutdownResult, PerceptEmitParams, PerceptEmitResult,
-    QuestionAnswerParams, QuestionAnswerResult, Waist2Error,
+    BodyHandler, BodyShutdownParams, BodyShutdownResult, HookDecideParams, HookDecideResult,
+    PerceptEmitParams, PerceptEmitResult, QuestionAnswerParams, QuestionAnswerResult, Waist2Error,
 };
 
 /// A body that works on several requests at once.
@@ -35,6 +35,10 @@ pub trait ConcurrentBodyHandler: Sync {
     }
     fn on_shutdown(&self, _p: BodyShutdownParams) -> Result<BodyShutdownResult, Waist2Error> {
         Ok(BodyShutdownResult { accepted: true })
+    }
+    /// Answers a hook that the plugin declared in `contributes.events.hooks`.
+    fn decide(&self, _p: HookDecideParams) -> Result<HookDecideResult, Waist2Error> {
+        Ok(crate::unanswered_hook())
     }
     /// Optional `_meta` object of `body/discover`. `concurrent` is added to it.
     fn discover_meta(&self) -> Option<Value> {
@@ -126,6 +130,10 @@ impl<H: ConcurrentBodyHandler> BodyHandler for Pass<'_, H> {
 
     fn on_shutdown(&mut self, p: BodyShutdownParams) -> Result<BodyShutdownResult, Waist2Error> {
         self.handler.on_shutdown(p)
+    }
+
+    fn decide(&mut self, p: HookDecideParams) -> Result<HookDecideResult, Waist2Error> {
+        self.handler.decide(p)
     }
 
     fn discover_meta(&self) -> Option<Value> {

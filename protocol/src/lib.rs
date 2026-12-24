@@ -1,11 +1,12 @@
-//! MonoHarness Waist 1 and Waist 2 protocol contracts.
-//!
-//! `monoharness-protocol` defines the six Waist 1 domain facts (actor, place, audience,
-//! event, capability, receipt), version compatibility rules, reasoning thought acts,
-//! and Waist 2 JSON-RPC 2.0 envelopes/errors without IO or transport dependencies.
+//! Waist 1 and Waist 2 contracts: the six domain facts (actor, place, audience, event,
+//! capability, receipt), version compatibility, thought acts, JSON-RPC 2.0 envelopes and errors.
+//! May call: no other workspace crate; no IO or transport.
+//! Invariants: small, generic and stable; changes only additively and only by the owner. A fact
+//! that does not make sense for every kind of body does not belong here.
 
 #![forbid(unsafe_code)]
 
+pub mod display;
 pub mod facts;
 pub mod ids;
 pub mod message;
@@ -16,12 +17,17 @@ pub mod thought;
 pub mod version;
 pub mod waist2;
 
+pub use display::{DisplayItem, FileChange, MAX_DISPLAY_ITEMS, MAX_DISPLAY_TEXT_BYTES};
+
+/// Payload member that holds the context until the action is sent. A plugin or model cannot set it.
+pub const CONTEXT_MEMBER: &str = "mono:context";
+
 pub use facts::{
     ActionCanonicalInput, ActionHash, Audience, CapabilityDescriptor, CapabilityFlags,
-    CatchupPolicy, DeclassToken, DomainFactKind, HAct, OriginActor, OwnerSigned, PendingApproval,
-    PrincipalLink, PrincipalLinkStatus, PromiseMeta, ProtocolError, Receipt, ReceiptOutcome,
-    RecurrenceSchedule, RecurrenceSpec, SensedEffect, Taint, TerminationReason, VisibleScope,
-    sort_capabilities,
+    CapabilityKind, CatchupPolicy, DeclassToken, DomainFactKind, HAct, HistoryStart, OriginActor,
+    OwnerSigned, PendingApproval, PrincipalLink, PrincipalLinkStatus, PromiseMeta, ProtocolError,
+    Receipt, ReceiptOutcome, RecurrenceSchedule, RecurrenceSpec, SensedEffect, Taint,
+    TerminationReason, VisibleScope, sort_capabilities,
 };
 pub use ids::{
     ActionId, ActorId, BodyId, CapabilityId, CapabilitySchemaHash, ChannelId, CorrelationId,
@@ -31,11 +37,10 @@ pub use message::{
     Action, ActorFacts, AttachmentHandle, BodyState, BodyStatus, ChannelPrediction, EmbeddingTag,
     FModal, ModalitySlot, OpaquePayload, OrientScore, Percept, TaggedEmbedding,
 };
-pub use metadata::{
-    AssistantScope, MAX_ICON_SVG_BYTES, PluginConfigField, PluginVisualMetadata,
-};
+pub use metadata::{AssistantScope, MAX_ICON_SVG_BYTES, PluginConfigField, PluginVisualMetadata};
 pub use thought::{
-    ClassificationVerdict, ConsolidateOutput, ExpectKind, ResolveOutcome, ThoughtAct, ThoughtBatch,
+    ClassificationVerdict, ConsolidateOutput, ExpectKind, ResolveOutcome, TaskArtifact, TaskLesson,
+    TaskReport, TaskReportStatus, ThoughtAct, ThoughtBatch,
 };
 pub use version::{CURRENT_PROTOCOL_VERSION, ProtocolVersion, VersionError, check_version};
 pub use waist2::{
@@ -43,7 +48,8 @@ pub use waist2::{
     ActionReceiptParams, ActionReceiptResult, ApprovalResolveParams, ApprovalResolveResult,
     BlobGetParams, BlobGetResult, BlobPutParams, BlobPutResult, BodyDiscoverParams,
     BodyDiscoverResult, BodyHeartbeatParams, BodyHeartbeatResult, BodyShutdownParams,
-    BodyShutdownResult, JSONRPC_VERSION, MAX_INLINE_ATTACHMENT_BYTES, MetaValue, PerceptEmitParams,
+    BodyShutdownResult, HookDecideParams, HookDecideResult, HookDecision, HookEvent,
+    JSONRPC_VERSION, MAX_FILE_BYTES, MAX_INLINE_ATTACHMENT_BYTES, MetaValue, PerceptEmitParams,
     PerceptEmitResult, QuestionAnswerParams, QuestionAnswerResult, RpcId, StateQueryParams,
     StateQueryResult, StateQueryStatus, Waist2Call, Waist2Error, Waist2ErrorCode, Waist2ErrorData,
     Waist2Headers, Waist2Method, Waist2Request, Waist2Response,

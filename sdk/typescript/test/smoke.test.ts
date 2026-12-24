@@ -5,7 +5,7 @@ import { BodyAdapter, HeartbeatScheduler, sha256Hex, type Waist2Request } from "
 
 test("smoke: round-trip against schema, dedup, state/query, sha256 blob, heartbeat", async () => {
   const schema = JSON.parse(
-    readFileSync(new URL("../../../crates/protocol/jsonschema/Waist2Request.schema.json", import.meta.url), "utf8"),
+    readFileSync(new URL("../../../protocol/jsonschema/Waist2Request.schema.json", import.meta.url), "utf8"),
   ) as {
     required: string[];
     properties: { jsonrpc: { const: string } };
@@ -74,4 +74,20 @@ test("smoke: round-trip against schema, dedup, state/query, sha256 blob, heartbe
   hb.nextRequest(4, "body-ts", "ready", 100, "idem-hb");
   assert.equal(hb.isDue(500), false);
   assert.equal(hb.isDue(1_100), true);
+});
+
+test("a declared hook is answered, and stops the action without an answer", async () => {
+  const handlers = {
+    discover: () => ({ body_id: "b", protocol_version: { major: 1, minor: 0 }, capabilities: [], places: [] }),
+    execute: () => ({ accepted: true }),
+    cancel: () => ({ cancelled: true }),
+    resolveApproval: () => ({ applied: true }),
+  };
+  const line = JSON.stringify({
+    jsonrpc: "2.0", id: 1, method: "hook/decide",
+    params: { headers: { idempotency_key: "h1", protocol_version: { major: 1, minor: 0 } } },
+  });
+  const decision = async (adapter: BodyAdapter) => JSON.parse((await adapter.handleLine(line))!).result.decision;
+  assert.equal(await decision(new BodyAdapter(handlers)), "deny");
+  assert.equal(await decision(new BodyAdapter({ ...handlers, decide: () => ({ decision: "allow" }) })), "allow");
 });

@@ -9,14 +9,15 @@ use monoharness_protocol::{
     BodyShutdownResult, BodyState, BodyStatus, CapabilityDescriptor, CapabilityFlags, CapabilityId,
     CapabilitySchemaHash, CatchupPolicy, ChannelId, ChannelPrediction, ClassificationVerdict,
     ConsolidateOutput, CorrelationId, DeclassToken, DomainFactKind, DomainId, EmbeddingTag,
-    EventId, ExpectKind, FModal, HAct, MetaValue, ModalitySlot, OpaquePayload, OrientScore,
-    OriginActor, OwnerSigned, PendingApproval, Percept, PerceptEmitParams, PerceptEmitResult,
-    PlaceId, PluginConfigField, PluginVisualMetadata, PrincipalLink, PrincipalLinkStatus,
-    PromiseMeta, ProtocolError, ProtocolVersion, QuestionAnswerParams, QuestionAnswerResult,
-    Receipt, ReceiptOutcome, RecurrenceSchedule, RecurrenceSpec, ResolveOutcome, RpcId,
-    SensedEffect, StateQueryParams, StateQueryResult, StateQueryStatus, TaggedEmbedding, Taint,
-    TerminationReason, ThoughtAct, ThoughtBatch, Time, VisibleScope, Waist2Call, Waist2Error,
-    Waist2ErrorCode, Waist2Headers, Waist2Method, Waist2Request, Waist2Response, sort_capabilities,
+    EventId, ExpectKind, FModal, HAct, HookDecideParams, HookEvent, MetaValue, ModalitySlot,
+    OpaquePayload, OrientScore, OriginActor, OwnerSigned, PendingApproval, Percept,
+    PerceptEmitParams, PerceptEmitResult, PlaceId, PluginConfigField, PluginVisualMetadata,
+    PrincipalLink, PrincipalLinkStatus, PromiseMeta, ProtocolError, ProtocolVersion,
+    QuestionAnswerParams, QuestionAnswerResult, Receipt, ReceiptOutcome, RecurrenceSchedule,
+    RecurrenceSpec, ResolveOutcome, RpcId, SensedEffect, StateQueryParams, StateQueryResult,
+    StateQueryStatus, TaggedEmbedding, Taint, TerminationReason, ThoughtAct, ThoughtBatch, Time,
+    VisibleScope, Waist2Call, Waist2Error, Waist2ErrorCode, Waist2Headers, Waist2Method,
+    Waist2Request, Waist2Response, sort_capabilities,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -79,6 +80,7 @@ fn all_waist1_messages_round_trip() {
         byte_len: 4096,
         expires_at_ms: Time::from_millis(1_700_000_060_000),
         embed_model_ver: "embeddinggemma-2".to_owned(),
+        filename: None,
     }];
     percept.dialogue_act_gap = Some(0.91);
     percept.peer_expertise_margin = Some(0.42);
@@ -119,10 +121,12 @@ fn all_waist1_messages_round_trip() {
                 irreversible: false,
                 pin_static_core: true,
                 gateway_internal: false,
+                ..CapabilityFlags::default()
             },
             typical_latency_ms: 120,
             capability_schema_hash: CapabilitySchemaHash::new("sha256:abcd"),
             sensed_effect: None,
+            parameters: None,
         }],
         timestamp_ms: Time::from_millis(1_700_000_000_200),
     };
@@ -305,7 +309,7 @@ fn thought_acts_and_strict_nullable_schemas_round_trip() {
 }
 
 #[test]
-fn waist2_all_twelve_methods_round_trip() {
+fn waist2_every_method_round_trips_hook_decide_included() {
     let mut meta = BTreeMap::new();
     meta.insert(
         "org.monoharness.vendor".to_owned(),
@@ -391,6 +395,7 @@ fn waist2_all_twelve_methods_round_trip() {
             resolved_at_ms: Time::from_millis(300),
             signature: Some("blake3-mac:deadbeef".to_owned()),
             out_of_band_channel: true,
+            reason: None,
         }),
         Waist2Call::QuestionAnswer(QuestionAnswerParams {
             headers: headers.clone(),
@@ -412,13 +417,20 @@ fn waist2_all_twelve_methods_round_trip() {
             inline_bytes: Some(OpaquePayload::default()),
         }),
         Waist2Call::BlobGet(BlobGetParams {
-            headers,
+            headers: headers.clone(),
             blob_ref: "blob://1".to_owned(),
             expected_sha256: None,
         }),
+        Waist2Call::HookDecide(HookDecideParams {
+            headers,
+            event: HookEvent::BeforeAction,
+            capability_id: CapabilityId::new("chat.speak"),
+            action_id: action_id.clone(),
+            payload: OpaquePayload::from_bytes(b"say hi".as_slice()),
+        }),
     ];
 
-    assert_eq!(calls.len(), 12);
+    assert_eq!(calls.len(), 13);
     for call in &calls {
         round_trip(call);
     }
@@ -701,6 +713,7 @@ fn capability_descriptors_sort_deterministically() {
             typical_latency_ms: 10,
             capability_schema_hash: CapabilitySchemaHash::new("h2"),
             sensed_effect: None,
+            parameters: None,
         },
         CapabilityDescriptor {
             id: CapabilityId::new("a.tool"),
@@ -720,6 +733,7 @@ fn capability_descriptors_sort_deterministically() {
                 noise: 0.1,
                 delta_pred: 1.0,
             }),
+            parameters: None,
         },
     ];
     sort_capabilities(&mut caps);
@@ -846,12 +860,11 @@ fn waist2_typed_error_codes_and_taint_monotonicity() {
         round_trip(&err);
     }
 
-    assert!(Taint::Untrusted < Taint::Provisional);
-    assert!(Taint::Provisional < Taint::Trusted);
+    assert!(Taint::Untrusted < Taint::Trusted);
     assert_eq!(Taint::Trusted.combine(Taint::Untrusted), Taint::Untrusted);
     assert_eq!(
-        Taint::join_min([Taint::Trusted, Taint::Provisional, Taint::Trusted]),
-        Taint::Provisional
+        Taint::join_min([Taint::Trusted, Taint::Untrusted, Taint::Trusted]),
+        Taint::Untrusted
     );
 }
 
@@ -931,6 +944,7 @@ fn legacy_capability_flags_deserialize_with_additive_defaults() {
         irreversible: false,
         pin_static_core: true,
         gateway_internal: true,
+        ..CapabilityFlags::default()
     };
     round_trip(&full);
 }
@@ -958,6 +972,7 @@ fn plugin_visual_metadata_v2_round_trips_and_supports_v1_defaults() {
     description.insert("id".to_owned(), "Pilih mode".to_owned());
 
     let v2 = PluginVisualMetadata {
+        summary: BTreeMap::from([("en".to_owned(), "Search the web.".to_owned())]),
         icon_svg: Some("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"/></svg>".to_owned()),
         assistant_scope: AssistantScope::PerAssistant,
         config_schema: vec![PluginConfigField {

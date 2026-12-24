@@ -16,10 +16,10 @@ use monoharness_body_sdk::{
     ActionReceiptResult, ApprovalResolveParams, Audience, BlobGetParams, BlobGetResult,
     BlobPutParams, BlobPutResult, BodyDiscoverParams, BodyHandler, BodyHeartbeatParams,
     BodyHeartbeatResult, BodyShutdownParams, BodyStatus, CURRENT_PROTOCOL_VERSION, CapabilityId,
-    CapabilitySchemaHash, JSONRPC_VERSION, OpaquePayload, PerceptEmitParams, QuestionAnswerParams,
-    Receipt, ReceiptOutcome, StateQueryParams, StateQueryResult, StateQueryStatus,
-    TerminationReason, Time, Waist2Error, Waist2Headers, Waist2Method, Waist2Request,
-    Waist2Response, sha256_hex, verify_blob_get, verify_blob_put,
+    CapabilitySchemaHash, HookDecideParams, JSONRPC_VERSION, OpaquePayload, PerceptEmitParams,
+    QuestionAnswerParams, Receipt, ReceiptOutcome, StateQueryParams, StateQueryResult,
+    StateQueryStatus, TerminationReason, Time, Waist2Error, Waist2Headers, Waist2Method,
+    Waist2Request, Waist2Response, sha256_hex, verify_blob_get, verify_blob_put,
 };
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
@@ -191,6 +191,12 @@ pub struct PersistentBodyRuntime {
     cache_max_entries: usize,
     cache_ttl_ms: u64,
     next_access_seq: u64,
+}
+
+impl monoharness_body_sdk::LineDispatcher for PersistentBodyRuntime {
+    fn dispatch_line(&mut self, line: &str, handler: &mut dyn BodyHandler) -> Option<String> {
+        Self::dispatch_line(self, line, handler)
+    }
 }
 
 impl PersistentBodyRuntime {
@@ -528,6 +534,9 @@ impl PersistentBodyRuntime {
                 }
                 handler.on_question(p)
             }),
+            Waist2Method::HookDecide => {
+                call::<HookDecideParams, _>(&req.params, |p| handler.decide(p))
+            }
             Waist2Method::StateQuery => {
                 call::<StateQueryParams, _>(&req.params, |p| Ok(self.state_query(&p.action_id)))
             }

@@ -75,6 +75,8 @@ pub struct AttachmentHandle {
     pub byte_len: u64,
     pub expires_at_ms: Time,
     pub embed_model_ver: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filename: Option<String>,
 }
 
 /// 10-element structural acoustic/prosody slot `f_modal` (`R-37`, zero emotion labels).
@@ -172,6 +174,10 @@ pub struct Percept {
     pub dialogue_act_gap: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub peer_expertise_margin: Option<f32>,
+    /// When the sender's account was linked to `actor` without sharing earlier history. Set by
+    /// the gateway; a body cannot send it.
+    #[serde(skip)]
+    pub linked_since: Option<Time>,
 }
 
 const fn default_taint() -> Taint {
@@ -215,6 +221,7 @@ impl Percept {
             attachments: Vec::new(),
             dialogue_act_gap: None,
             peer_expertise_margin: None,
+            linked_since: None,
         }
     }
 

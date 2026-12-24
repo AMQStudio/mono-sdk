@@ -132,6 +132,13 @@
         "string",
         "null"
       ]
+    },
+    "summary": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "One sentence for the owner on what the plugin is for, by language.",
+      "type": "object"
     }
   },
   "title": "PluginVisualMetadata",

@@ -54,7 +54,7 @@ class MockBody:
 
 
 def test_smoke_round_trip_dedup_journal_blob_and_heartbeat() -> None:
-    schema_path = Path(__file__).resolve().parents[3] / "crates/protocol/jsonschema/Waist2Request.schema.json"
+    schema_path = Path(__file__).resolve().parents[3] / "protocol/jsonschema/Waist2Request.schema.json"
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
 
     req = Waist2Request(
@@ -130,3 +130,18 @@ def test_smoke_round_trip_dedup_journal_blob_and_heartbeat() -> None:
     hb.next_request(4, "body-py", "ready", 100, "idem-hb")
     assert hb.is_due(500) is False
     assert hb.is_due(1_100) is True
+
+
+def test_a_declared_hook_is_answered_and_stops_the_action_without_an_answer() -> None:
+    line = json.dumps(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "hook/decide",
+            "params": {"headers": {"idempotency_key": "h1", "protocol_version": {"major": 1, "minor": 0}}},
+        }
+    )
+    silent = BodyAdapter(MockBody())
+    assert json.loads(silent.handle_line(line))["result"]["decision"] == "deny"
+    answering = BodyAdapter(MockBody(), decide=lambda _p: {"decision": "allow"})
+    assert json.loads(answering.handle_line(line))["result"] == {"decision": "allow"}

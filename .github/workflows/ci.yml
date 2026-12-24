@@ -16,6 +16,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      # No fmt gate yet: MonoHarness sources are fmt-dirty under current stable rustfmt (pre-existing upstream drift); re-add after upstream `cargo fmt` normalization.
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace --all-features

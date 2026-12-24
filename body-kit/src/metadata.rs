@@ -65,11 +65,21 @@ fn has_inline_event_handler(lower_svg: &str) -> bool {
     false
 }
 
-/// Parses [`PluginVisualMetadata`] from a raw `plugin-metadata.json` string.
+/// Parses [`PluginVisualMetadata`] from a raw `plugin-metadata.json` string. The summary of each
+/// language comes from `locales`.
 pub fn parse_plugin_visual_metadata(
     raw_metadata_json: &str,
 ) -> Result<PluginVisualMetadata, serde_json::Error> {
-    serde_json::from_str::<PluginVisualMetadata>(raw_metadata_json)
+    let root: Value = serde_json::from_str(raw_metadata_json)?;
+    let summary = root["locales"].as_object().into_iter().flatten();
+    let summary = summary
+        .filter_map(|(language, texts)| {
+            Some((language.clone(), texts["summary"].as_str()?.to_owned()))
+        })
+        .collect();
+    let mut visual: PluginVisualMetadata = serde_json::from_value(root)?;
+    visual.summary = summary;
+    Ok(visual)
 }
 
 /// Builds a `body/discover` `_meta` object directly from an embedded `plugin-metadata.json`.
@@ -80,7 +90,7 @@ pub fn parse_plugin_visual_metadata(
 #[must_use]
 pub fn discover_meta_from_plugin_metadata(raw_metadata_json: &str) -> Option<Value> {
     let root: Value = serde_json::from_str(raw_metadata_json).ok()?;
-    let visual: PluginVisualMetadata = serde_json::from_value(root.clone()).ok()?;
+    let visual = parse_plugin_visual_metadata(raw_metadata_json).ok()?;
 
     let mut out = Map::new();
     if let Some(display_name) = root
@@ -136,6 +146,9 @@ fn insert_visual_fields(out: &mut Map<String, Value>, visual: &PluginVisualMetad
     }
     if let Ok(schema_val) = serde_json::to_value(&visual.config_schema) {
         out.insert("config_schema".to_owned(), schema_val);
+    }
+    if !visual.summary.is_empty() {
+        out.insert("summary".to_owned(), serde_json::json!(visual.summary));
     }
 }
 

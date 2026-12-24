@@ -176,6 +176,7 @@ fn smoke_round_trip_dedup_journal_blob_and_heartbeat() {
         icon_svg: None,
         assistant_scope: AssistantScope::AllAssistants,
         config_schema: vec![PluginConfigField::default()],
+        summary: std::collections::BTreeMap::default(),
     };
     assert_eq!(vis.config_schema[0].field_type, "string");
 }

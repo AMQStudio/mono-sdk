@@ -87,4 +87,7 @@ pub struct PluginVisualMetadata {
     /// Declarative typed config fields representing the plugin's real configuration.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub config_schema: Vec<PluginConfigField>,
+    /// One sentence for the owner on what the plugin is for, by language.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub summary: BTreeMap<String, String>,
 }

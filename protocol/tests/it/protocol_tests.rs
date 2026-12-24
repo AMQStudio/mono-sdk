@@ -972,6 +972,7 @@ fn plugin_visual_metadata_v2_round_trips_and_supports_v1_defaults() {
     description.insert("id".to_owned(), "Pilih mode".to_owned());
 
     let v2 = PluginVisualMetadata {
+        summary: BTreeMap::from([("en".to_owned(), "Search the web.".to_owned())]),
         icon_svg: Some("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"/></svg>".to_owned()),
         assistant_scope: AssistantScope::PerAssistant,
         config_schema: vec![PluginConfigField {

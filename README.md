@@ -31,7 +31,22 @@ nobody checked it.
 
 Give `CapabilityDescriptor.parameters` the JSON Schema of the arguments; the model gets it as it is. Set
 `flags.kind` (`read`, `network`, `write`, `exec`) so that reads can run together, and `flags.on_demand` for tools
-that are rarely needed.
+that are rarely needed. Set `flags.undoable` when every change keeps what stood there before, stays in the
+plugin's own storage or the chosen folder, and can be undone; the owner is not asked for such a change.
+
+## Chat message payloads
+
+The payload of a message percept is a JSON object. Besides the message text and attachments, a chat plugin may
+include these fields:
+
+| Field | Value | Meaning |
+|---|---|---|
+| `listen_only` | `true` | Nothing can be written in this chat (for example, read-only mode or an announcement group where this account is not an admin). |
+| `history` | `true` | Kept for searching; nobody answers (for example, messages from before the app was connected, or a known group entry). |
+| `chat_kind` | `"dm"`, `"group"`, or `"channel"` | Kind of conversation. |
+| `chat_title` | string | Name of the group or channel. Leave it out when unknown. |
+| `sender_phone` | string (`+<country><number>`) | Phone number of the sender when the platform knows it. Leave it out instead of guessing from an id. |
+| `from_me` | `true` | The owner wrote the message in the app. |
 
 ## Build / test
 

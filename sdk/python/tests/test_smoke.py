@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 
@@ -145,3 +146,23 @@ def test_a_declared_hook_is_answered_and_stops_the_action_without_an_answer() ->
     assert json.loads(silent.handle_line(line))["result"]["decision"] == "deny"
     answering = BodyAdapter(MockBody(), decide=lambda _p: {"decision": "allow"})
     assert json.loads(answering.handle_line(line))["result"] == {"decision": "allow"}
+
+
+def test_a_body_outlives_a_stray_line_and_a_tool_that_fails() -> None:
+    class Failing(MockBody):
+        def execute(self, params: dict) -> dict:
+            raise ValueError("no such item")
+
+    def request(rpc_id: int, method: str) -> str:
+        headers = {"idempotency_key": f"idem-{rpc_id}", "protocol_version": {"major": 1, "minor": 0}}
+        params = {"headers": headers, "action_id": "act-1", "capability_id": "stock.read"}
+        return json.dumps({"jsonrpc": "2.0", "id": rpc_id, "method": method, "params": params})
+
+    # What the gateway answers to a line that is not JSON.
+    refused = json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}})
+    out = io.StringIO()
+    lines = [refused, request(1, "action/execute"), request(2, "body/discover")]
+    BodyAdapter(Failing()).run_stdio(io.StringIO("\n".join(lines)), out)
+    failed, discovered = map(json.loads, out.getvalue().splitlines())
+    assert failed["error"] == {"code": -32003, "message": "ValueError: no such item"}
+    assert discovered["result"]["body_id"] == "body-py"

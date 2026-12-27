@@ -141,23 +141,23 @@ class BodyAdapter:
         return {"action_id": action_id, "status": self._journal.get(action_id, {"state": "unknown"})}
 
     def handle_line(self, line: str) -> str | None:
-        if not line.strip():
+        if not _is_request(line):
             return None
         req = Waist2Request.from_json(line)
         try:
             return json.dumps({"jsonrpc": "2.0", "id": req.id, "result": self._dispatch(req)})
-        except RpcFailure as exc:
-            return json.dumps({"jsonrpc": "2.0", "id": req.id, "error": {"code": exc.code, "message": exc.message}})
+        except Exception as exc:  # One failed call must not end the body
+            return _error_line(req, exc)
 
     async def handle_line_async(self, line: str) -> str | None:
-        if not line.strip():
+        if not _is_request(line):
             return None
         req = Waist2Request.from_json(line)
         try:
             result = await self._dispatch_async(req)
             return json.dumps({"jsonrpc": "2.0", "id": req.id, "result": result})
-        except RpcFailure as exc:
-            return json.dumps({"jsonrpc": "2.0", "id": req.id, "error": {"code": exc.code, "message": exc.message}})
+        except Exception as exc:  # One failed call must not end the body
+            return _error_line(req, exc)
 
     def run_stdio(self, inp: TextIO = sys.stdin, out: TextIO = sys.stdout) -> None:
         """Answers requests until the input ends.
@@ -313,6 +313,17 @@ class BodyAdapter:
             res = self._dispatch_sync_builtin(m, p)
         self._idem[cache_key] = res
         return res
+
+
+def _is_request(line: str) -> bool:
+    """A line without a method answers something this body wrote, such as a stray `print`."""
+    return bool(line.strip()) and "method" in json.loads(line)
+
+
+def _error_line(req: Waist2Request, exc: Exception) -> str:
+    code = exc.code if isinstance(exc, RpcFailure) else -32003
+    message = exc.message if isinstance(exc, RpcFailure) else f"{type(exc).__name__}: {exc}"
+    return json.dumps({"jsonrpc": "2.0", "id": req.id, "error": {"code": code, "message": message}})
 
 
 def _long_request(line: str) -> str | None:

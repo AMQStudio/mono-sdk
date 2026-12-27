@@ -62,6 +62,9 @@ test("smoke: round-trip against schema, dedup, state/query, sha256 blob, heartbe
   assert.equal(qResp.result.status.state, "terminal");
   assert.equal(adapter.queryState("missing").status.state, "unknown");
 
+  const refused = JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } });
+  assert.equal(await adapter.handleLine(refused), null, "an answer gets no answer");
+
   const badBlob = JSON.parse((await adapter.handleLine(JSON.stringify({
     jsonrpc: "2.0", id: 3, method: "blob/put",
     params: { headers: { idempotency_key: "idem-b", protocol_version: { major: 1, minor: 0 } }, sha256: "0".repeat(64), byte_len: 3, inline_bytes: [97, 98, 99] },

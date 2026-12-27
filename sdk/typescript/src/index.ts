@@ -196,6 +196,8 @@ export class BodyAdapter {
   async handleLine(line: string): Promise<string | null> {
     if (!line.trim()) return null;
     const req = JSON.parse(line) as Waist2Request<Record<string, unknown>>;
+    // It answers something this body wrote, such as a stray `console.log`.
+    if (!("method" in req)) return null;
     const id = req.id ?? null;
     try {
       const result = await this.dispatch(req);
